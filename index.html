@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geyser Heliostat</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud" aria-label="Game status">
+      <div class="hud-brand">
+        <span class="brand-icon" aria-hidden="true">☀</span>
+        <h1>Geyser Heliostat</h1>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <span id="scoreValue" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Combo</span>
+          <span id="comboValue" class="stat-value">x1</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Time</span>
+          <span id="timeValue" class="stat-value">90s</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="soundToggle" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound">
+          🔊
+        </button>
+        <button id="restartBtn" class="action-btn" type="button">Restart</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" aria-label="Geyser Heliostat game canvas"></canvas>
+
+      <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+        <div class="overlay-card">
+          <p class="eyebrow">Solar-Geothermal Basin</p>
+          <h2 id="overlayTitle">Geyser Heliostat</h2>
+          <p id="overlayDesc" class="overlay-desc">
+            Aim your heliostat mirror to reflect the sunbeam onto the geothermal vents.
+            Heat each geyser to 100% to trigger an eruption and build your combo!
+          </p>
+
+          <div class="controls-grid">
+            <div class="control-item">
+              <kbd>Mouse / Touch</kbd>
+              <span>Rotate mirror</span>
+            </div>
+            <div class="control-item">
+              <kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd>
+              <span>Slide along rail</span>
+            </div>
+          </div>
+
+          <div id="finalStats" class="final-stats hidden">
+            <div>
+              <span class="stat-label">Final Score</span>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div>
+              <span class="stat-label">Eruptions</span>
+              <strong id="finalEruptions">0</strong>
+            </div>
+          </div>
+
+          <button id="startBtn" class="primary-btn" type="button">Start Harvest</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

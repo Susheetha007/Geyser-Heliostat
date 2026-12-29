@@ -1,0 +1,565 @@
+(() => {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const scoreEl = document.getElementById("scoreValue");
+  const comboEl = document.getElementById("comboValue");
+  const timeEl = document.getElementById("timeValue");
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlayDesc = document.getElementById("overlayDesc");
+  const finalStats = document.getElementById("finalStats");
+  const finalScoreEl = document.getElementById("finalScore");
+  const finalEruptionsEl = document.getElementById("finalEruptions");
+  const startBtn = document.getElementById("startBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const soundToggle = document.getElementById("soundToggle");
+
+  const ROUND_SECONDS = 90;
+  const MIRROR_LENGTH = 110;
+  const BEAM_MAX_DIST = 2200;
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  const keys = {
+    left: false,
+    right: false,
+  };
+
+  const pointer = {
+    x: 0,
+    y: 0,
+    active: false,
+  };
+
+  const state = {
+    running: false,
+    score: 0,
+    combo: 1,
+    comboTimer: 0,
+    timeLeft: ROUND_SECONDS,
+    eruptions: 0,
+    sunAngle: 0,
+    heliostat: {
+      x: 0,
+      y: 0,
+      angle: -Math.PI / 4,
+      targetAngle: -Math.PI / 4,
+    },
+    geysers: [],
+    clouds: [],
+    particles: [],
+    floatingTexts: [],
+    lastTime: 0,
+  };
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+      }
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playEruptionSound(combo) {
+    const ac = ensureAudio();
+    if (!ac) return;
+
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+
+    osc.type = "triangle";
+    const baseFreq = 220 + Math.min(combo, 6) * 55;
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.9, now + 0.28);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.4);
+  }
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width;
+    height = rect.height;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    state.heliostat.y = height - 62;
+    if (state.heliostat.x === 0) {
+      state.heliostat.x = width * 0.5;
+    } else {
+      state.heliostat.x = Math.max(90, Math.min(width - 90, state.heliostat.x));
+    }
+
+    layoutGeysers();
+  }
+
+  function layoutGeysers() {
+    const groundY = height - 46;
+    const positions = [0.16, 0.36, 0.64, 0.84];
+    if (state.geysers.length === 0) {
+      state.geysers = positions.map((ratio, idx) => ({
+        id: idx,
+        x: width * ratio,
+        y: groundY - (idx % 2 === 0 ? 12 : 34),
+        radius: 26,
+        heat: 0,
+        erupting: false,
+        eruptTimer: 0,
+        cooldown: 0,
+      }));
+    } else {
+      state.geysers.forEach((g, idx) => {
+        g.x = width * positions[idx];
+        g.y = groundY - (idx % 2 === 0 ? 12 : 34);
+      });
+    }
+  }
+
+  function resetGame() {
+    state.running = true;
+    state.score = 0;
+    state.combo = 1;
+    state.comboTimer = 0;
+    state.timeLeft = ROUND_SECONDS;
+    state.eruptions = 0;
+    state.sunAngle = 0;
+    state.heliostat.x = width * 0.5;
+    state.heliostat.y = height - 62;
+    state.heliostat.angle = -Math.PI / 4;
+    state.heliostat.targetAngle = -Math.PI / 4;
+    state.particles = [];
+    state.floatingTexts = [];
+    state.clouds = [
+      { x: width * 0.25, y: height * 0.24, r: 44, speed: 24 },
+      { x: width * 0.72, y: height * 0.32, r: 52, speed: -19 },
+    ];
+    state.geysers.forEach((g) => {
+      g.heat = 0;
+      g.erupting = false;
+      g.eruptTimer = 0;
+      g.cooldown = 0;
+    });
+    updateHud();
+  }
+
+  function updateHud() {
+    scoreEl.textContent = String(Math.floor(state.score));
+    comboEl.textContent = `x${state.combo}`;
+    timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+  }
+
+  function spawnSteamParticles(x, y, count, isEruption) {
+    for (let i = 0; i < count; i++) {
+      const spread = isEruption ? 0.55 : 0.9;
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * spread;
+      const speed = isEruption ? 160 + Math.random() * 240 : 35 + Math.random() * 55;
+      state.particles.push({
+        x: x + (Math.random() - 0.5) * 16,
+        y: y - 10,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: isEruption ? 5 + Math.random() * 9 : 3 + Math.random() * 4,
+        life: 0,
+        maxLife: isEruption ? 0.8 + Math.random() * 0.6 : 0.5 + Math.random() * 0.4,
+        color: isEruption
+          ? Math.random() > 0.3
+            ? "rgba(123, 227, 255, 0.85)"
+            : "rgba(255, 255, 255, 0.9)"
+          : "rgba(255, 210, 120, 0.7)",
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color) {
+    state.floatingTexts.push({
+      x,
+      y,
+      text,
+      color,
+      life: 0,
+      maxLife: 1.1,
+    });
+  }
+
+  function rayCircleIntersect(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const sqrtDisc = Math.sqrt(disc);
+    const t1 = (-b - sqrtDisc) / 2;
+    const t2 = (-b + sqrtDisc) / 2;
+    if (t1 > 0) return t1;
+    if (t2 > 0) return t2;
+    return null;
+  }
+
+  function getSunPosition() {
+    const progress = 1 - state.timeLeft / ROUND_SECONDS;
+    const x = width * (0.18 + 0.64 * progress);
+    const y = 78 + Math.sin(progress * Math.PI) * -28;
+    return { x, y };
+  }
+
+  function update(dt) {
+    if (!state.running) return;
+
+    state.timeLeft = Math.max(0, state.timeLeft - dt);
+    if (state.timeLeft <= 0) {
+      endGame();
+      return;
+    }
+
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) {
+        state.combo = 1;
+      }
+    }
+
+    const moveSpeed = 340;
+    if (keys.left) state.heliostat.x -= moveSpeed * dt;
+    if (keys.right) state.heliostat.x += moveSpeed * dt;
+    state.heliostat.x = Math.max(85, Math.min(width - 85, state.heliostat.x));
+
+    if (pointer.active) {
+      const dx = pointer.x - state.heliostat.x;
+      const dy = pointer.y - state.heliostat.y;
+      const desiredNormal = Math.atan2(dy, dx);
+      state.heliostat.targetAngle = desiredNormal + Math.PI / 2;
+    }
+
+    let diff = state.heliostat.targetAngle - state.heliostat.angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    state.heliostat.angle += diff * Math.min(1, dt * 14);
+
+    for (const cloud of state.clouds) {
+      cloud.x += cloud.speed * dt;
+      if (cloud.x < -80) cloud.x = width + 80;
+      if (cloud.x > width + 80) cloud.x = -80;
+    }
+
+    const sun = getSunPosition();
+    const hx = state.heliostat.x;
+    const hy = state.heliostat.y;
+
+    const inDx = hx - sun.x;
+    const inDy = hy - sun.y;
+    const inLen = Math.hypot(inDx, inDy) || 1;
+    const ux = inDx / inLen;
+    const uy = inDy / inLen;
+
+    let cloudBlocked = false;
+    for (const cloud of state.clouds) {
+      const t = rayCircleIntersect(sun.x, sun.y, ux, uy, cloud.x, cloud.y, cloud.r * 0.85);
+      if (t !== null && t < inLen) {
+        cloudBlocked = true;
+        break;
+      }
+    }
+
+    const nx = Math.cos(state.heliostat.angle - Math.PI / 2);
+    const ny = Math.sin(state.heliostat.angle - Math.PI / 2);
+    const dot = ux * nx + uy * ny;
+    const rx = ux - 2 * dot * nx;
+    const ry = uy - 2 * dot * ny;
+
+    let hitGeyser = null;
+    let minHitDist = BEAM_MAX_DIST;
+
+    if (!cloudBlocked && dot < 0) {
+      for (const g of state.geysers) {
+        const t = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 8, g.radius + 8);
+        if (t !== null && t < minHitDist) {
+          minHitDist = t;
+          hitGeyser = g;
+        }
+      }
+    }
+
+    for (const g of state.geysers) {
+      if (g.erupting) {
+        g.eruptTimer -= dt;
+        if (Math.random() < 0.75) {
+          spawnSteamParticles(g.x, g.y - 16, 2, true);
+        }
+        if (g.eruptTimer <= 0) {
+          g.erupting = false;
+          g.heat = 0;
+        }
+      } else if (g === hitGeyser) {
+        g.heat = Math.min(100, g.heat + 68 * dt);
+        if (Math.random() < 0.35) {
+          spawnSteamParticles(g.x, g.y - 12, 1, false);
+        }
+        if (g.heat >= 100) {
+          g.erupting = true;
+          g.eruptTimer = 2.0;
+          state.eruptions += 1;
+          const points = 100 * state.combo;
+          state.score += points;
+          state.combo = Math.min(8, state.combo + 1);
+          state.comboTimer = 5.5;
+          spawnSteamParticles(g.x, g.y - 16, 28, true);
+          addFloatingText(g.x, g.y - 44, `+${points}`, "#ffca4b");
+          playEruptionSound(state.combo);
+        }
+      } else {
+        g.heat = Math.max(0, g.heat - 14 * dt);
+      }
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 90 * dt;
+    }
+
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatingTexts[i];
+      ft.life += dt;
+      ft.y -= 36 * dt;
+      if (ft.life >= ft.maxLife) {
+        state.floatingTexts.splice(i, 1);
+      }
+    }
+
+    updateHud();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+    skyGrad.addColorStop(0, "#0b1a2d");
+    skyGrad.addColorStop(0.6, "#16324f");
+    skyGrad.addColorStop(1, "#2a4458");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    const sun = getSunPosition();
+    const sunGlow = ctx.createRadialGradient(sun.x, sun.y, 8, sun.x, sun.y, 90);
+    sunGlow.addColorStop(0, "rgba(255, 244, 190, 1)");
+    sunGlow.addColorStop(0.3, "rgba(255, 202, 75, 0.7)");
+    sunGlow.addColorStop(1, "rgba(255, 159, 28, 0)");
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(sun.x, sun.y, 90, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff6cc";
+    ctx.beginPath();
+    ctx.arc(sun.x, sun.y, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    const hx = state.heliostat.x;
+    const hy = state.heliostat.y;
+    const inDx = hx - sun.x;
+    const inDy = hy - sun.y;
+    const inLen = Math.hypot(inDx, inDy) || 1;
+    const ux = inDx / inLen;
+    const uy = inDy / inLen;
+
+    let cloudBlocked = false;
+    for (const cloud of state.clouds) {
+      const t = rayCircleIntersect(sun.x, sun.y, ux, uy, cloud.x, cloud.y, cloud.r * 0.85);
+      if (t !== null && t < inLen) {
+        cloudBlocked = true;
+        break;
+      }
+    }
+
+    ctx.save();
+    ctx.strokeStyle = cloudBlocked ? "rgba(255, 202, 75, 0.22)" : "rgba(255, 224, 110, 0.72)";
+    ctx.lineWidth = cloudBlocked ? 4 : 8;
+    ctx.beginPath();
+    ctx.moveTo(sun.x, sun.y);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    const nx = Math.cos(state.heliostat.angle - Math.PI / 2);
+    const ny = Math.sin(state.heliostat.angle - Math.PI / 2);
+    const dot = ux * nx + uy * ny;
+
+    if (!cloudBlocked && dot < 0) {
+      const rx = ux - 2 * dot * nx;
+      const ry = uy - 2 * dot * ny;
+      ctx.strokeStyle = "rgba(255, 238, 150, 0.88)";
+      ctx.lineWidth = 7;
+      ctx.shadowColor = "#ffca4b";
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(hx + rx * BEAM_MAX_DIST, hy + ry * BEAM_MAX_DIST);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for (const cloud of state.clouds) {
+      ctx.fillStyle = "rgba(205, 225, 245, 0.35)";
+      ctx.beginPath();
+      ctx.arc(cloud.x, cloud.y, cloud.r, 0, Math.PI * 2);
+      ctx.arc(cloud.x - cloud.r * 0.55, cloud.y + 8, cloud.r * 0.7, 0, Math.PI * 2);
+      ctx.arc(cloud.x + cloud.r * 0.55, cloud.y + 10, cloud.r * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const groundY = height - 46;
+    ctx.fillStyle = "#1a2530";
+    ctx.fillRect(0, groundY, width, 46);
+    ctx.fillStyle = "#2d3c4c";
+    ctx.fillRect(60, groundY + 6, width - 120, 6);
+
+    for (const g of state.geysers) {
+      ctx.fillStyle = "#3b4754";
+      ctx.beginPath();
+      ctx.moveTo(g.x - 30, groundY);
+      ctx.lineTo(g.x - 16, g.y - 14);
+      ctx.lineTo(g.x + 16, g.y - 14);
+      ctx.lineTo(g.x + 30, groundY);
+      ctx.closePath();
+      ctx.fill();
+
+      const barW = 48;
+      const barH = 7;
+      const barX = g.x - barW / 2;
+      const barY = g.y + 10;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = g.erupting ? "#7be3ff" : "#ff9f1c";
+      ctx.fillRect(barX, barY, (barW * g.heat) / 100, barH);
+    }
+
+    for (const p of state.particles) {
+      const alpha = 1 - p.life / p.maxLife;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.fillStyle = "#6c7d8e";
+    ctx.fillRect(-10, 0, 20, 18);
+
+    ctx.rotate(state.heliostat.angle);
+    ctx.fillStyle = "#283645";
+    ctx.fillRect(-MIRROR_LENGTH / 2, -6, MIRROR_LENGTH, 12);
+    ctx.fillStyle = "#9be8ff";
+    ctx.fillRect(-MIRROR_LENGTH / 2 + 4, -7, MIRROR_LENGTH - 8, 4);
+    ctx.restore();
+
+    for (const ft of state.floatingTexts) {
+      const alpha = 1 - ft.life / ft.maxLife;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ft.color;
+      ctx.font = "bold 18px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function endGame() {
+    state.running = false;
+    overlayTitle.textContent = "Harvest Complete";
+    overlayDesc.textContent = "Great solar-geothermal work! Ready for another run?";
+    finalScoreEl.textContent = String(Math.floor(state.score));
+    finalEruptionsEl.textContent = String(state.eruptions);
+    finalStats.classList.remove("hidden");
+    startBtn.textContent = "Play Again";
+    overlay.classList.remove("hidden");
+  }
+
+  function loop(timestamp) {
+    if (!state.lastTime) state.lastTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
+    state.lastTime = timestamp;
+
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener("resize", resize);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = e.clientX - rect.left;
+    pointer.y = e.clientY - rect.top;
+    pointer.active = true;
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = e.clientX - rect.left;
+    pointer.y = e.clientY - rect.top;
+    pointer.active = true;
+    ensureAudio();
+  });
+
+  startBtn.addEventListener("click", () => {
+    ensureAudio();
+    overlay.classList.add("hidden");
+    finalStats.classList.add("hidden");
+    resetGame();
+  });
+
+  restartBtn.addEventListener("click", () => {
+    ensureAudio();
+    overlay.classList.add("hidden");
+    finalStats.classList.add("hidden");
+    resetGame();
+  });
+
+  soundToggle.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
+  });
+
+  resize();
+  requestAnimationFrame(loop);
+})();
