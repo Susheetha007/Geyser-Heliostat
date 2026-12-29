@@ -338,13 +338,16 @@
     state.heliostat.x = Math.max(minX, Math.min(maxX, state.heliostat.x));
     state.heliostat.y = Math.max(minY, Math.min(maxY, state.heliostat.y));
 
-    // Active eruption pressure cycles temporarily block routes over those vents
-    for (const g of state.geysers) {
-      if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
-        const blockHalfW = 28;
-        const dx = state.heliostat.x - g.x;
-        if (Math.abs(dx) < blockHalfW) {
-          state.heliostat.x = dx >= 0 ? g.x + blockHalfW : g.x - blockHalfW;
+    // Active eruption pressure cycles temporarily block normal movement,
+    // but battery-consuming dashes (Shift) let the player reposition through them
+    if (!isDashing) {
+      for (const g of state.geysers) {
+        if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
+          const blockHalfW = 28;
+          const dx = state.heliostat.x - g.x;
+          if (Math.abs(dx) < blockHalfW) {
+            state.heliostat.x = dx >= 0 ? g.x + blockHalfW : g.x - blockHalfW;
+          }
         }
       }
     }
