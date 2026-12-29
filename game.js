@@ -156,10 +156,6 @@
       }));
     }
 
-    if (hitCollector) {
-      state.illuminationTime += dt;
-    }
-
     for (const c of state.collectors) {
       const tr = state.collectorTracks[c.trackIndex];
       c.x = tr.x1 + (tr.x2 - tr.x1) * c.t;
@@ -341,10 +337,6 @@
       if (cloud.x > width + 80) cloud.x = -80;
     }
 
-    if (hitCollector) {
-      state.illuminationTime += dt;
-    }
-
     for (const c of state.collectors) {
       c.t += c.dir * c.speed * dt;
       if (c.t >= 1) {
@@ -396,11 +388,7 @@
           hitGeyser = g;
         }
       }
-      if (hitCollector) {
-      state.illuminationTime += dt;
-    }
-
-    for (const c of state.collectors) {
+      for (const c of state.collectors) {
         const t = rayCircleIntersect(hx, hy, rx, ry, c.x, c.y, c.radius + 6);
         if (t !== null && t < minHitDist) {
           hitCollector = c;
@@ -683,10 +671,6 @@
       ctx.fill();
     }
 
-    if (hitCollector) {
-      state.illuminationTime += dt;
-    }
-
     for (const c of state.collectors) {
       ctx.save();
       ctx.translate(c.x, c.y);
@@ -831,11 +815,7 @@
           hitPoint = { x: hx + rx * t, y: hy + ry * t };
         }
       }
-      if (hitCollector) {
-      state.illuminationTime += dt;
-    }
-
-    for (const c of state.collectors) {
+      for (const c of state.collectors) {
         const t = rayCircleIntersect(hx, hy, rx, ry, c.x, c.y, c.radius + 6);
         if (t !== null && t < beamDist) {
           beamDist = t;
