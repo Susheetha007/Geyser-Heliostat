@@ -637,6 +637,57 @@
     }
   }
 
+  function drawHeliostatRig(hx, hy) {
+    const trackY = height - 46 + 10;
+
+    // Articulated steam-piston mast from rail carriage to mirror mount
+    ctx.strokeStyle = "#5c6f82";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(hx, trackY);
+    ctx.lineTo(hx, hy + 10);
+    ctx.stroke();
+
+    // Rail carriage with wheels
+    ctx.fillStyle = "#2b3a4a";
+    ctx.fillRect(hx - 22, trackY - 10, 44, 12);
+    ctx.fillStyle = "#ff9f1c";
+    ctx.fillRect(hx - 14, trackY - 7, 28, 4);
+
+    ctx.fillStyle = "#9fb2c6";
+    ctx.beginPath();
+    ctx.arc(hx - 14, trackY + 2, 5, 0, Math.PI * 2);
+    ctx.arc(hx + 14, trackY + 2, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Vent-steam nozzles on rig body
+    ctx.fillStyle = "#3f5368";
+    ctx.fillRect(hx - 14, hy + 2, 28, 16);
+    ctx.fillStyle = keys.dash ? "#7be3ff" : "rgba(123, 227, 255, 0.45)";
+    ctx.beginPath();
+    ctx.arc(hx - 16, hy + 10, 3.5, 0, Math.PI * 2);
+    ctx.arc(hx + 16, hy + 10, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Movable sun-mirror mount (gimbal + reflective mirror)
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(state.heliostat.angle);
+
+    // Gimbal yoke
+    ctx.fillStyle = "#233140";
+    ctx.fillRect(-MIRROR_LENGTH / 2, -6, MIRROR_LENGTH, 12);
+
+    // Reflective mirror surface
+    const mirrorGrad = ctx.createLinearGradient(-MIRROR_LENGTH / 2, 0, MIRROR_LENGTH / 2, 0);
+    mirrorGrad.addColorStop(0, "#7be3ff");
+    mirrorGrad.addColorStop(0.5, "#e6fbff");
+    mirrorGrad.addColorStop(1, "#7be3ff");
+    ctx.fillStyle = mirrorGrad;
+    ctx.fillRect(-MIRROR_LENGTH / 2 + 4, -8, MIRROR_LENGTH - 8, 5);
+    ctx.restore();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, width, height);
 
@@ -731,17 +782,7 @@
     }
     ctx.globalAlpha = 1;
 
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.fillStyle = "#6c7d8e";
-    ctx.fillRect(-10, 0, 20, 18);
-
-    ctx.rotate(state.heliostat.angle);
-    ctx.fillStyle = "#283645";
-    ctx.fillRect(-MIRROR_LENGTH / 2, -6, MIRROR_LENGTH, 12);
-    ctx.fillStyle = "#9be8ff";
-    ctx.fillRect(-MIRROR_LENGTH / 2 + 4, -7, MIRROR_LENGTH - 8, 4);
-    ctx.restore();
+    drawHeliostatRig(hx, hy);
 
     for (const ft of state.floatingTexts) {
       const alpha = 1 - ft.life / ft.maxLife;
