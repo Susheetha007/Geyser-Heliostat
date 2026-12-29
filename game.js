@@ -338,6 +338,17 @@
     state.heliostat.x = Math.max(minX, Math.min(maxX, state.heliostat.x));
     state.heliostat.y = Math.max(minY, Math.min(maxY, state.heliostat.y));
 
+    // Active eruption pressure cycles temporarily block routes over those vents
+    for (const g of state.geysers) {
+      if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
+        const blockHalfW = 28;
+        const dx = state.heliostat.x - g.x;
+        if (Math.abs(dx) < blockHalfW) {
+          state.heliostat.x = dx >= 0 ? g.x + blockHalfW : g.x - blockHalfW;
+        }
+      }
+    }
+
     if (keys.rotLeft || keys.rotRight) {
       pointer.active = false;
       const rotSpeed = 2.4;
@@ -920,6 +931,12 @@
       ctx.beginPath();
       ctx.arc(g.x, g.y - 16, g.pressureActive ? 4 + g.pressure * 3 : 3, 0, Math.PI * 2);
       ctx.fill();
+
+      // Blocked route indicator when geyser is erupting or at peak active pressure
+      if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
+        ctx.fillStyle = "rgba(123, 227, 255, 0.16)";
+        ctx.fillRect(g.x - 24, g.y - 90, 48, groundY - (g.y - 90));
+      }
     }
 
     for (const p of state.particles) {
