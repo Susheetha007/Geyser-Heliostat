@@ -69,6 +69,11 @@
       angle: -Math.PI / 4,
       targetAngle: -Math.PI / 4,
     },
+    wingman: {
+      x: 0,
+      y: 0,
+      angle: -Math.PI / 4,
+    },
     geysers: [],
     collectorTracks: [],
     collectors: [],
@@ -149,6 +154,12 @@
         x2: width * 0.86,
         y2: height * 0.48,
       },
+      {
+        x1: width * 0.28,
+        y1: height * 0.25,
+        x2: width * 0.72,
+        y2: height * 0.25,
+      },
     ];
 
     if (state.collectors.length === 0) {
@@ -215,6 +226,9 @@
     state.heliostat.y = height - 62;
     state.heliostat.angle = -Math.PI / 4;
     state.heliostat.targetAngle = -Math.PI / 4;
+    state.wingman.x = width * 0.28;
+    state.wingman.y = height - 62;
+    state.wingman.angle = -Math.PI / 4;
     state.particles = [];
     state.floatingTexts = [];
     state.clouds = [
@@ -401,6 +415,13 @@
     while (diff < -Math.PI) diff += Math.PI * 2;
     state.heliostat.angle += diff * Math.min(1, dt * 14);
 
+    if (state.eruptions >= 3) {
+      const targetWingX = width - state.heliostat.x;
+      state.wingman.x += (targetWingX - state.wingman.x) * Math.min(1, dt * 3);
+      state.wingman.y = height - 62;
+      state.wingman.angle = state.heliostat.angle;
+    }
+
     const level = 1 + Math.floor(state.eruptions / 3);
     const cloudSpeedScale = level === 1 ? 0.5 : 1;
     for (const cloud of state.clouds) {
@@ -526,6 +547,9 @@
           g.erupting = true;
           g.eruptTimer = 2.0;
           state.eruptions += 1;
+          if (state.eruptions === 3) {
+            addFloatingText(width / 2, height * 0.38, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
+          }
           state.batteryB = Math.min(100, state.batteryB + 30);
           const points = 100 * state.combo;
           state.score += points;
@@ -802,7 +826,7 @@
     }
   }
 
-  function drawHeliostatRig(hx, hy) {
+  function drawHeliostatRig(hx, hy, angle = state.heliostat.angle) {
     const trackY = height - 46 + 10;
 
     // Articulated steam-piston mast from rail carriage to mirror mount
@@ -837,7 +861,7 @@
     // Movable sun-mirror mount (gimbal + reflective mirror)
     ctx.save();
     ctx.translate(hx, hy);
-    ctx.rotate(state.heliostat.angle);
+    ctx.rotate(angle);
 
     // Gimbal yoke
     ctx.fillStyle = "#233140";
@@ -1012,7 +1036,10 @@
     }
     ctx.globalAlpha = 1;
 
-    drawHeliostatRig(hx, hy);
+    drawHeliostatRig(hx, hy, state.heliostat.angle);
+    if (state.eruptions >= 3) {
+      drawHeliostatRig(state.wingman.x, state.wingman.y, state.wingman.angle);
+    }
 
     for (const ft of state.floatingTexts) {
       const alpha = 1 - ft.life / ft.maxLife;
