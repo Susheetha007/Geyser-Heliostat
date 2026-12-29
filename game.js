@@ -1147,6 +1147,13 @@
     }
   }
 
+  function restartCurrentLevel() {
+    const currentLevel = state.level;
+    resetGame();
+    state.level = currentLevel;
+    updateHud();
+  }
+
   window.addEventListener("resize", resize);
 
   window.addEventListener("keydown", (e) => {
@@ -1165,7 +1172,7 @@
       ensureAudio();
       overlay.classList.add("hidden");
       finalStats.classList.add("hidden");
-      resetGame();
+      restartCurrentLevel();
     }
   });
 
@@ -1209,7 +1216,7 @@
     ensureAudio();
     overlay.classList.add("hidden");
     finalStats.classList.add("hidden");
-    resetGame();
+    restartCurrentLevel();
   });
 
   soundToggle.addEventListener("click", () => {
