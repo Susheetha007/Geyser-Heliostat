@@ -357,30 +357,123 @@
     updateHud();
   }
 
-  function draw() {
-    ctx.clearRect(0, 0, width, height);
-
+  function drawSkyAndSun(sun) {
     const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-    skyGrad.addColorStop(0, "#0b1a2d");
-    skyGrad.addColorStop(0.6, "#16324f");
-    skyGrad.addColorStop(1, "#2a4458");
+    skyGrad.addColorStop(0, "#091524");
+    skyGrad.addColorStop(0.55, "#15304b");
+    skyGrad.addColorStop(1, "#2c4658");
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
-    const sun = getSunPosition();
-    const sunGlow = ctx.createRadialGradient(sun.x, sun.y, 8, sun.x, sun.y, 90);
+    const sunGlow = ctx.createRadialGradient(sun.x, sun.y, 8, sun.x, sun.y, 95);
     sunGlow.addColorStop(0, "rgba(255, 244, 190, 1)");
-    sunGlow.addColorStop(0.3, "rgba(255, 202, 75, 0.7)");
+    sunGlow.addColorStop(0.32, "rgba(255, 202, 75, 0.7)");
     sunGlow.addColorStop(1, "rgba(255, 159, 28, 0)");
     ctx.fillStyle = sunGlow;
     ctx.beginPath();
-    ctx.arc(sun.x, sun.y, 90, 0, Math.PI * 2);
+    ctx.arc(sun.x, sun.y, 95, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#fff6cc";
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, 22, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  function drawScenery(groundY) {
+    // Distant volcanic ridge
+    ctx.fillStyle = "#122436";
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    ctx.lineTo(width * 0.12, groundY - 125);
+    ctx.lineTo(width * 0.28, groundY - 68);
+    ctx.lineTo(width * 0.45, groundY - 155);
+    ctx.lineTo(width * 0.62, groundY - 82);
+    ctx.lineTo(width * 0.79, groundY - 140);
+    ctx.lineTo(width * 0.93, groundY - 75);
+    ctx.lineTo(width, groundY - 105);
+    ctx.lineTo(width, groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Closer basalt basin rim
+    ctx.fillStyle = "#192d3e";
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    ctx.lineTo(width * 0.08, groundY - 54);
+    ctx.lineTo(width * 0.22, groundY - 28);
+    ctx.lineTo(width * 0.38, groundY - 64);
+    ctx.lineTo(width * 0.54, groundY - 32);
+    ctx.lineTo(width * 0.72, groundY - 58);
+    ctx.lineTo(width * 0.88, groundY - 26);
+    ctx.lineTo(width, groundY - 48);
+    ctx.lineTo(width, groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing geothermal hot-spring pools
+    const pools = [
+      { x: width * 0.26, w: 72 },
+      { x: width * 0.5, w: 92 },
+      { x: width * 0.74, w: 68 },
+    ];
+    for (const pool of pools) {
+      const poolGrad = ctx.createRadialGradient(
+        pool.x,
+        groundY - 4,
+        4,
+        pool.x,
+        groundY - 4,
+        pool.w * 0.6
+      );
+      poolGrad.addColorStop(0, "rgba(123, 227, 255, 0.55)");
+      poolGrad.addColorStop(1, "rgba(42, 130, 165, 0.05)");
+      ctx.fillStyle = poolGrad;
+      ctx.beginPath();
+      ctx.ellipse(pool.x, groundY - 2, pool.w * 0.5, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawBasinAndTracks(groundY) {
+    // Basin floor
+    const floorGrad = ctx.createLinearGradient(0, groundY, 0, height);
+    floorGrad.addColorStop(0, "#24323f");
+    floorGrad.addColorStop(1, "#131b24");
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, groundY, width, height - groundY);
+
+    // Playable heliostat rail track
+    const trackLeft = 65;
+    const trackRight = width - 65;
+    const trackY = groundY + 10;
+
+    // Rail ties / sleepers
+    ctx.fillStyle = "#3c4a57";
+    for (let x = trackLeft; x <= trackRight; x += 26) {
+      ctx.fillRect(x - 3, trackY - 3, 6, 12);
+    }
+
+    // Steel rails
+    ctx.fillStyle = "#7d90a3";
+    ctx.fillRect(trackLeft, trackY, trackRight - trackLeft, 4);
+    ctx.fillStyle = "#4b5c6d";
+    ctx.fillRect(trackLeft, trackY + 4, trackRight - trackLeft, 3);
+
+    // End-stop bumpers
+    ctx.fillStyle = "#ff9f1c";
+    ctx.fillRect(trackLeft - 6, trackY - 6, 8, 14);
+    ctx.fillRect(trackRight - 2, trackY - 6, 8, 14);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+
+    const sun = getSunPosition();
+    const groundY = height - 46;
+
+    drawSkyAndSun(sun);
+    drawScenery(groundY);
 
     const hx = state.heliostat.x;
     const hy = state.heliostat.y;
@@ -434,11 +527,7 @@
       ctx.fill();
     }
 
-    const groundY = height - 46;
-    ctx.fillStyle = "#1a2530";
-    ctx.fillRect(0, groundY, width, 46);
-    ctx.fillStyle = "#2d3c4c";
-    ctx.fillRect(60, groundY + 6, width - 120, 6);
+    drawBasinAndTracks(groundY);
 
     for (const g of state.geysers) {
       ctx.fillStyle = "#3b4754";
