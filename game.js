@@ -521,12 +521,12 @@
           minHitDist = t;
           hitGeyser = g;
         }
-        // In Level 2, erupting steam plumes also block sunlight from reaching collectors
+        // In Level 2, tall erupting steam plumes block sunlight from reaching collectors
         if (state.level >= 2 && g.erupting) {
-          const plumeT = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 34);
-          if (plumeT !== null && plumeT < minHitDist) {
-            minHitDist = plumeT;
-          }
+          const plumeT1 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 34);
+          const plumeT2 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 115, 34);
+          if (plumeT1 !== null && plumeT1 < minHitDist) minHitDist = plumeT1;
+          if (plumeT2 !== null && plumeT2 < minHitDist) minHitDist = plumeT2;
         }
       }
       for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
@@ -1002,10 +1002,15 @@
           hitPoint = { x: hx + rx * t, y: hy + ry * t };
         }
         if (state.level >= 2 && g.erupting) {
-          const plumeT = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 34);
-          if (plumeT !== null && plumeT < beamDist) {
-            beamDist = plumeT;
-            hitPoint = { x: hx + rx * plumeT, y: hy + ry * plumeT };
+          const plumeT1 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 34);
+          const plumeT2 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 115, 34);
+          if (plumeT1 !== null && plumeT1 < beamDist) {
+            beamDist = plumeT1;
+            hitPoint = { x: hx + rx * plumeT1, y: hy + ry * plumeT1 };
+          }
+          if (plumeT2 !== null && plumeT2 < beamDist) {
+            beamDist = plumeT2;
+            hitPoint = { x: hx + rx * plumeT2, y: hy + ry * plumeT2 };
           }
         }
       }
@@ -1094,17 +1099,18 @@
 
       // Blocked route indicator when geyser is erupting or at peak active pressure
       if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
+        const plumeH = state.level >= 2 && g.erupting ? 160 : 90;
         ctx.fillStyle = "rgba(123, 227, 255, 0.16)";
-        ctx.fillRect(g.x - 24, g.y - 90, 48, groundY - (g.y - 90));
+        ctx.fillRect(g.x - 24, g.y - plumeH, 48, groundY - (g.y - plumeH));
 
         ctx.strokeStyle = "rgba(255, 159, 28, 0.75)";
         ctx.lineWidth = 2;
-        ctx.strokeRect(g.x - 24, g.y - 90, 48, groundY - (g.y - 90));
+        ctx.strokeRect(g.x - 24, g.y - plumeH, 48, groundY - (g.y - plumeH));
 
         ctx.fillStyle = "#ff9f1c";
         ctx.font = "bold 10px Segoe UI, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(g.erupting ? "ERUPTING" : "BLOCKED", g.x, g.y - 96);
+        ctx.fillText(g.erupting ? "ERUPTING" : "BLOCKED", g.x, g.y - plumeH - 6);
       }
     }
 
