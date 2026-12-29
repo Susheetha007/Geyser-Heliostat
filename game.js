@@ -179,7 +179,8 @@
       }));
     }
 
-    for (const c of state.collectors) {
+    for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
+      const c = state.collectors[i];
       const tr = state.collectorTracks[c.trackIndex];
       c.x = tr.x1 + (tr.x2 - tr.x1) * c.t;
       c.y = tr.y1 + (tr.y2 - tr.y1) * c.t;
@@ -374,7 +375,8 @@
     }
 
     // 3. Moving collectors: circle-circle collision with heliostat rig
-    for (const c of state.collectors) {
+    for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
+      const c = state.collectors[i];
       const dx = state.heliostat.x - c.x;
       const dy = state.heliostat.y - c.y;
       const dist = Math.hypot(dx, dy) || 1;
@@ -448,7 +450,8 @@
       if (cloud.x > width + 80) cloud.x = -80;
     }
 
-    for (const c of state.collectors) {
+    for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
+      const c = state.collectors[i];
       c.t += c.dir * c.speed * dt;
       if (c.t >= 1) {
         c.t = 1;
@@ -499,7 +502,8 @@
           hitGeyser = g;
         }
       }
-      for (const c of state.collectors) {
+      for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
+      const c = state.collectors[i];
         const t = rayCircleIntersect(hx, hy, rx, ry, c.x, c.y, c.radius + 6);
         if (t !== null && t < minHitDist) {
           hitCollector = c;
@@ -514,7 +518,8 @@
     }
     state.batteryB = Math.max(0, state.batteryB - 2.5 * dt);
 
-    for (const c of state.collectors) {
+    for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
+      const c = state.collectors[i];
       c.illuminated = c === hitCollector;
       if (c.illuminated) {
         c.charge = Math.min(100, c.charge + 85 * dt);
@@ -788,7 +793,9 @@
   }
 
   function drawCollectorTracksAndPods(groundY) {
-    for (const tr of state.collectorTracks) {
+    const activeCount = state.level === 1 ? 2 : state.collectorTracks.length;
+    for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
+      const tr = state.collectorTracks[i];
       // Support pylons down to the basin floor
       ctx.strokeStyle = "rgba(95, 118, 140, 0.45)";
       ctx.lineWidth = 3;
@@ -815,7 +822,8 @@
       ctx.fill();
     }
 
-    for (const c of state.collectors) {
+    for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
+      const c = state.collectors[i];
       ctx.save();
       ctx.translate(c.x, c.y);
 
@@ -959,7 +967,8 @@
           hitPoint = { x: hx + rx * t, y: hy + ry * t };
         }
       }
-      for (const c of state.collectors) {
+      for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
+      const c = state.collectors[i];
         const t = rayCircleIntersect(hx, hy, rx, ry, c.x, c.y, c.radius + 6);
         if (t !== null && t < beamDist) {
           beamDist = t;
