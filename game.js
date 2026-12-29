@@ -788,14 +788,39 @@
     if (!cloudBlocked && dot < 0) {
       const rx = ux - 2 * dot * nx;
       const ry = uy - 2 * dot * ny;
+      let beamDist = BEAM_MAX_DIST;
+      let hitPoint = null;
+
+      for (const g of state.geysers) {
+        const t = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 8, g.radius + 8);
+        if (t !== null && t < beamDist) {
+          beamDist = t;
+          hitPoint = { x: hx + rx * t, y: hy + ry * t };
+        }
+      }
+      for (const c of state.collectors) {
+        const t = rayCircleIntersect(hx, hy, rx, ry, c.x, c.y, c.radius + 6);
+        if (t !== null && t < beamDist) {
+          beamDist = t;
+          hitPoint = { x: hx + rx * t, y: hy + ry * t };
+        }
+      }
+
       ctx.strokeStyle = "rgba(255, 238, 150, 0.88)";
       ctx.lineWidth = 7;
       ctx.shadowColor = "#ffca4b";
       ctx.shadowBlur = 16;
       ctx.beginPath();
       ctx.moveTo(hx, hy);
-      ctx.lineTo(hx + rx * BEAM_MAX_DIST, hy + ry * BEAM_MAX_DIST);
+      ctx.lineTo(hx + rx * beamDist, hy + ry * beamDist);
       ctx.stroke();
+
+      if (hitPoint) {
+        ctx.fillStyle = "rgba(255, 245, 180, 0.9)";
+        ctx.beginPath();
+        ctx.arc(hitPoint.x, hitPoint.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
 
