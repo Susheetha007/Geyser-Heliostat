@@ -5,6 +5,7 @@
   const scoreEl = document.getElementById("scoreValue");
   const comboEl = document.getElementById("comboValue");
   const timeEl = document.getElementById("timeValue");
+  const quotaEl = document.getElementById("quotaValue");
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayDesc = document.getElementById("overlayDesc");
@@ -16,6 +17,7 @@
   const soundToggle = document.getElementById("soundToggle");
 
   const ROUND_SECONDS = 90;
+  const REQUIRED_ILLUMINATION_SECONDS = 25;
   const MIRROR_LENGTH = 110;
   const BEAM_MAX_DIST = 2200;
 
@@ -49,6 +51,7 @@
     combo: 1,
     comboTimer: 0,
     timeLeft: ROUND_SECONDS,
+    illuminationTime: 0,
     eruptions: 0,
     sunAngle: 0,
     heliostat: {
@@ -153,6 +156,10 @@
       }));
     }
 
+    if (hitCollector) {
+      state.illuminationTime += dt;
+    }
+
     for (const c of state.collectors) {
       const tr = state.collectorTracks[c.trackIndex];
       c.x = tr.x1 + (tr.x2 - tr.x1) * c.t;
@@ -189,6 +196,7 @@
     state.combo = 1;
     state.comboTimer = 0;
     state.timeLeft = ROUND_SECONDS;
+    state.illuminationTime = 0;
     state.eruptions = 0;
     state.sunAngle = 0;
     state.heliostat.x = width * 0.5;
@@ -220,6 +228,8 @@
     scoreEl.textContent = String(Math.floor(state.score));
     comboEl.textContent = `x${state.combo}`;
     timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+    const illum = Math.min(REQUIRED_ILLUMINATION_SECONDS, Math.floor(state.illuminationTime));
+    quotaEl.textContent = `${illum}/${REQUIRED_ILLUMINATION_SECONDS}s`;
   }
 
   function spawnSteamParticles(x, y, count, isEruption) {
@@ -331,6 +341,10 @@
       if (cloud.x > width + 80) cloud.x = -80;
     }
 
+    if (hitCollector) {
+      state.illuminationTime += dt;
+    }
+
     for (const c of state.collectors) {
       c.t += c.dir * c.speed * dt;
       if (c.t >= 1) {
@@ -382,12 +396,20 @@
           hitGeyser = g;
         }
       }
-      for (const c of state.collectors) {
+      if (hitCollector) {
+      state.illuminationTime += dt;
+    }
+
+    for (const c of state.collectors) {
         const t = rayCircleIntersect(hx, hy, rx, ry, c.x, c.y, c.radius + 6);
         if (t !== null && t < minHitDist) {
           hitCollector = c;
         }
       }
+    }
+
+    if (hitCollector) {
+      state.illuminationTime += dt;
     }
 
     for (const c of state.collectors) {
@@ -661,6 +683,10 @@
       ctx.fill();
     }
 
+    if (hitCollector) {
+      state.illuminationTime += dt;
+    }
+
     for (const c of state.collectors) {
       ctx.save();
       ctx.translate(c.x, c.y);
@@ -805,7 +831,11 @@
           hitPoint = { x: hx + rx * t, y: hy + ry * t };
         }
       }
-      for (const c of state.collectors) {
+      if (hitCollector) {
+      state.illuminationTime += dt;
+    }
+
+    for (const c of state.collectors) {
         const t = rayCircleIntersect(hx, hy, rx, ry, c.x, c.y, c.radius + 6);
         if (t !== null && t < beamDist) {
           beamDist = t;
@@ -888,8 +918,11 @@
 
   function endGame() {
     state.running = false;
-    overlayTitle.textContent = "Harvest Complete";
-    overlayDesc.textContent = "Great solar-geothermal work! Ready for another run?";
+    const quotaMet = state.illuminationTime >= REQUIRED_ILLUMINATION_SECONDS;
+    overlayTitle.textContent = quotaMet ? "Daylight Quota Met!" : "Quota Missed";
+    overlayDesc.textContent = quotaMet
+      ? `You kept the moving collectors illuminated for ${Math.floor(state.illuminationTime)}s!`
+      : `Collectors were illuminated for ${Math.floor(state.illuminationTime)}s of the required ${REQUIRED_ILLUMINATION_SECONDS}s.`;
     finalScoreEl.textContent = String(Math.floor(state.score));
     finalEruptionsEl.textContent = String(state.eruptions);
     finalStats.classList.remove("hidden");
