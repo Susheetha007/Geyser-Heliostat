@@ -523,10 +523,12 @@
         }
         // In Level 2, tall erupting steam plumes block sunlight from reaching collectors
         if (state.level >= 2 && g.erupting) {
-          const plumeT1 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 34);
-          const plumeT2 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 115, 34);
+          const plumeT1 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 36);
+          const plumeT2 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 125, 36);
+          const plumeT3 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 195, 36);
           if (plumeT1 !== null && plumeT1 < minHitDist) minHitDist = plumeT1;
           if (plumeT2 !== null && plumeT2 < minHitDist) minHitDist = plumeT2;
+          if (plumeT3 !== null && plumeT3 < minHitDist) minHitDist = plumeT3;
         }
       }
       for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
@@ -577,6 +579,12 @@
       if (g.pressureActive) {
         g.pressurePhase += g.pressureSpeed * cycleScale * dt;
         g.pressure = 0.5 + 0.5 * Math.sin(g.pressurePhase);
+        // In Level 2, peak pressure triggers automatic tall eruptions to challenge sunlight routing
+        if (state.level >= 2 && !g.erupting && g.pressure > 0.94) {
+          g.erupting = true;
+          g.eruptTimer = 2.4;
+          spawnSteamParticles(g.x, g.y - 16, 24, true);
+        }
       } else {
         g.pressure = Math.max(0, g.pressure - 1.5 * dt);
       }
@@ -1002,8 +1010,9 @@
           hitPoint = { x: hx + rx * t, y: hy + ry * t };
         }
         if (state.level >= 2 && g.erupting) {
-          const plumeT1 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 34);
-          const plumeT2 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 115, 34);
+          const plumeT1 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 36);
+          const plumeT2 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 125, 36);
+          const plumeT3 = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 195, 36);
           if (plumeT1 !== null && plumeT1 < beamDist) {
             beamDist = plumeT1;
             hitPoint = { x: hx + rx * plumeT1, y: hy + ry * plumeT1 };
@@ -1011,6 +1020,10 @@
           if (plumeT2 !== null && plumeT2 < beamDist) {
             beamDist = plumeT2;
             hitPoint = { x: hx + rx * plumeT2, y: hy + ry * plumeT2 };
+          }
+          if (plumeT3 !== null && plumeT3 < beamDist) {
+            beamDist = plumeT3;
+            hitPoint = { x: hx + rx * plumeT3, y: hy + ry * plumeT3 };
           }
         }
       }
@@ -1100,7 +1113,7 @@
 
         // Blocked route indicator when geyser is erupting or at peak active pressure
         if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
-          const plumeH = g.erupting ? 160 : 90;
+          const plumeH = g.erupting ? 240 : 90;
           ctx.fillStyle = "rgba(123, 227, 255, 0.16)";
           ctx.fillRect(g.x - 24, g.y - plumeH, 48, groundY - (g.y - plumeH));
 
