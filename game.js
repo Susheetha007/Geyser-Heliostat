@@ -164,6 +164,18 @@
         x2: width * 0.72,
         y2: height * 0.25,
       },
+      {
+        x1: width * 0.12,
+        y1: height * 0.30,
+        x2: width * 0.36,
+        y2: height * 0.20,
+      },
+      {
+        x1: width * 0.64,
+        y1: height * 0.20,
+        x2: width * 0.88,
+        y2: height * 0.30,
+      },
     ];
 
     if (state.collectors.length === 0) {
@@ -256,13 +268,18 @@
       c.charge = 0;
     });
     layoutCollectorTracks();
-    // Level 1 -> Level 2 progression when 3 collector activations are completed
+    // Level 1 -> Show Level 1 Completed board before starting Level 2
     if (state.level === 1 && state.levelCollectorCharges >= 3) {
-      state.level = 2;
-      state.levelEruptions = 0;
-      state.levelIllumTime = 0;
-      state.levelCollectorCharges = 0;
-      addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
+      state.running = false;
+      overlayTitle.textContent = "Level 1 Completed!";
+      overlayDesc.textContent =
+        "You activated 3 solar collectors! Ready for Level 2: Multi-Node Basin with 5 collectors?";
+      finalScoreEl.textContent = String(Math.floor(state.score));
+      finalEruptionsEl.textContent = String(state.eruptions);
+      finalStats.classList.remove("hidden");
+      startBtn.textContent = "Start Level 2";
+      overlay.classList.remove("hidden");
+      return;
     }
 
     // Level 2 Win condition: complete Level 2 objectives before daylight ends
@@ -611,13 +628,18 @@
       }
     }
 
-    // Level 1 -> Level 2 progression when 3 collector activations are completed
+    // Level 1 -> Show Level 1 Completed board before starting Level 2
     if (state.level === 1 && state.levelCollectorCharges >= 3) {
-      state.level = 2;
-      state.levelEruptions = 0;
-      state.levelIllumTime = 0;
-      state.levelCollectorCharges = 0;
-      addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
+      state.running = false;
+      overlayTitle.textContent = "Level 1 Completed!";
+      overlayDesc.textContent =
+        "You activated 3 solar collectors! Ready for Level 2: Multi-Node Basin with 5 collectors?";
+      finalScoreEl.textContent = String(Math.floor(state.score));
+      finalEruptionsEl.textContent = String(state.eruptions);
+      finalStats.classList.remove("hidden");
+      startBtn.textContent = "Start Level 2";
+      overlay.classList.remove("hidden");
+      return;
     }
 
     // Level 2 Win condition: complete Level 2 objectives before daylight ends
@@ -1222,6 +1244,17 @@
     }
     overlay.classList.add("hidden");
     finalStats.classList.add("hidden");
+    if (startBtn.textContent === "Start Level 2") {
+      state.level = 2;
+      state.levelEruptions = 0;
+      state.levelIllumTime = 0;
+      state.levelCollectorCharges = 0;
+      state.timeLeft = ROUND_SECONDS;
+      state.running = true;
+      addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
+      updateHud();
+      return;
+    }
     resetGame();
   });
 
