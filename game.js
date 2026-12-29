@@ -62,6 +62,7 @@
     illuminationTime: 0,
     levelIllumTime: 0,
     levelEruptions: 0,
+    levelCollectorCharges: 0,
     batteryA: 50,
     batteryB: 50,
     eruptions: 0,
@@ -225,6 +226,7 @@
     state.illuminationTime = 0;
     state.levelIllumTime = 0;
     state.levelEruptions = 0;
+    state.levelCollectorCharges = 0;
     state.batteryA = 50;
     state.batteryB = 50;
     state.eruptions = 0;
@@ -254,11 +256,12 @@
       c.charge = 0;
     });
     layoutCollectorTracks();
-    // Level 1 -> Level 2 progression when Level 1 objectives are met
-    if (state.level === 1 && state.levelEruptions >= 3 && state.levelIllumTime >= 10) {
+    // Level 1 -> Level 2 progression when 3 collector activations are completed
+    if (state.level === 1 && state.levelCollectorCharges >= 3) {
       state.level = 2;
       state.levelEruptions = 0;
       state.levelIllumTime = 0;
+      state.levelCollectorCharges = 0;
       addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
     }
 
@@ -525,6 +528,7 @@
         c.charge = Math.min(100, c.charge + 85 * dt);
         if (c.charge >= 100) {
           c.charge = 0;
+          state.levelCollectorCharges += 1;
           const bonus = 150 * state.combo;
           state.score += bonus;
           state.combo = Math.min(8, state.combo + 1);
@@ -607,11 +611,12 @@
       }
     }
 
-    // Level 1 -> Level 2 progression when Level 1 objectives are met
-    if (state.level === 1 && state.levelEruptions >= 3 && state.levelIllumTime >= 10) {
+    // Level 1 -> Level 2 progression when 3 collector activations are completed
+    if (state.level === 1 && state.levelCollectorCharges >= 3) {
       state.level = 2;
       state.levelEruptions = 0;
       state.levelIllumTime = 0;
+      state.levelCollectorCharges = 0;
       addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
     }
 
@@ -1095,9 +1100,8 @@
     if (state.running) {
       let tip = "";
       if (state.level === 1) {
-        const e1 = Math.min(3, state.levelEruptions);
-        const i1 = Math.min(10, Math.floor(state.levelIllumTime));
-        tip = `LEVEL 1 GOAL: Eruptions ${e1}/3 · Collector Illum ${i1}/10s`;
+        const c1 = Math.min(3, state.levelCollectorCharges);
+        tip = `LEVEL 1 GOAL: Activate Collectors with Sunlight ${c1}/3`;
       } else {
         const e2 = Math.min(5, state.levelEruptions);
         const i2 = Math.min(15, Math.floor(state.levelIllumTime));
