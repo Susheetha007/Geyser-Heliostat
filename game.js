@@ -303,6 +303,46 @@
     return { x, y };
   }
 
+  function resolveCollisions(isDashing) {
+    const hx = state.heliostat.x;
+    const hy = state.heliostat.y;
+    const rigRadius = 26;
+
+    // 1. Track & basin floor boundaries
+    const trackLeft = 85;
+    const trackRight = width - 85;
+    const minY = height - 125;
+    const maxY = height - 52;
+    state.heliostat.x = Math.max(trackLeft, Math.min(trackRight, hx));
+    state.heliostat.y = Math.max(minY, Math.min(maxY, hy));
+
+    // 2. Obstacles: geyser cones & active eruption steam columns
+    if (!isDashing) {
+      for (const g of state.geysers) {
+        if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
+          const blockHalfW = 28;
+          const dx = state.heliostat.x - g.x;
+          if (Math.abs(dx) < blockHalfW) {
+            state.heliostat.x = dx >= 0 ? g.x + blockHalfW : g.x - blockHalfW;
+          }
+        }
+      }
+    }
+
+    // 3. Moving collectors: circle-circle collision with heliostat rig
+    for (const c of state.collectors) {
+      const dx = state.heliostat.x - c.x;
+      const dy = state.heliostat.y - c.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const minDist = rigRadius + c.radius;
+      if (dist < minDist) {
+        const overlap = minDist - dist;
+        state.heliostat.x += (dx / dist) * overlap;
+        state.heliostat.y += (dy / dist) * overlap;
+      }
+    }
+  }
+
   function update(dt) {
     if (!state.running || state.paused) return;
 
@@ -331,26 +371,7 @@
     if (keys.up) state.heliostat.y -= moveSpeed * 0.55 * dt;
     if (keys.down) state.heliostat.y += moveSpeed * 0.55 * dt;
 
-    const minX = 85;
-    const maxX = width - 85;
-    const minY = height - 125;
-    const maxY = height - 52;
-    state.heliostat.x = Math.max(minX, Math.min(maxX, state.heliostat.x));
-    state.heliostat.y = Math.max(minY, Math.min(maxY, state.heliostat.y));
-
-    // Active eruption pressure cycles temporarily block normal movement,
-    // but battery-consuming dashes (Shift) let the player reposition through them
-    if (!isDashing) {
-      for (const g of state.geysers) {
-        if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
-          const blockHalfW = 28;
-          const dx = state.heliostat.x - g.x;
-          if (Math.abs(dx) < blockHalfW) {
-            state.heliostat.x = dx >= 0 ? g.x + blockHalfW : g.x - blockHalfW;
-          }
-        }
-      }
-    }
+    resolveCollisions(isDashing);
 
     if (keys.rotLeft || keys.rotRight) {
       pointer.active = false;
