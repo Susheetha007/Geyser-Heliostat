@@ -381,8 +381,8 @@
     state.heliostat.x = Math.max(trackLeft, Math.min(trackRight, hx));
     state.heliostat.y = Math.max(minY, Math.min(maxY, hy));
 
-    // 2. Obstacles: geyser cones & active eruption steam columns
-    if (!isDashing) {
+    // 2. Obstacles: geyser cones & active eruption steam columns (Level 2 only)
+    if (state.level >= 2 && !isDashing) {
       for (const g of state.geysers) {
         if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
           const blockHalfW = 28;
@@ -590,7 +590,7 @@
           g.erupting = false;
           g.heat = 0;
         }
-      } else if (g === hitGeyser && g.pressureActive) {
+      } else if (state.level >= 2 && g === hitGeyser && g.pressureActive) {
         const pressureBoost = 0.8 + g.pressure * 0.6;
         g.heat = Math.min(100, g.heat + 68 * pressureBoost * dt);
         if (Math.random() < 0.35) {
@@ -1080,37 +1080,39 @@
       ctx.arc(g.x, g.y - 16, g.pressureActive ? 4 + g.pressure * 3 : 3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Upcoming eruption pressure warning (inactive about to activate, or active pressure rising)
-      const upcomingActive = !g.pressureActive && g.pressureStateTimer <= 1.5;
-      const upcomingPeak = g.pressureActive && !g.erupting && g.pressure > 0.65 && g.pressure <= 0.78;
-      if (upcomingActive || upcomingPeak) {
-        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.012);
-        ctx.strokeStyle = `rgba(255, 190, 64, ${0.45 + pulse * 0.5})`;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(g.x, g.y - 16, 14 + pulse * 5, 0, Math.PI * 2);
-        ctx.stroke();
+      // Upcoming eruption pressure warning & blocked route (Level 2 only)
+      if (state.level >= 2) {
+        const upcomingActive = !g.pressureActive && g.pressureStateTimer <= 1.5;
+        const upcomingPeak = g.pressureActive && !g.erupting && g.pressure > 0.65 && g.pressure <= 0.78;
+        if (upcomingActive || upcomingPeak) {
+          const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.012);
+          ctx.strokeStyle = `rgba(255, 190, 64, ${0.45 + pulse * 0.5})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(g.x, g.y - 16, 14 + pulse * 5, 0, Math.PI * 2);
+          ctx.stroke();
 
-        ctx.fillStyle = "#ffca4b";
-        ctx.font = "bold 11px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("⚠", g.x, g.y - 34);
-      }
+          ctx.fillStyle = "#ffca4b";
+          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("⚠", g.x, g.y - 34);
+        }
 
-      // Blocked route indicator when geyser is erupting or at peak active pressure
-      if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
-        const plumeH = state.level >= 2 && g.erupting ? 160 : 90;
-        ctx.fillStyle = "rgba(123, 227, 255, 0.16)";
-        ctx.fillRect(g.x - 24, g.y - plumeH, 48, groundY - (g.y - plumeH));
+        // Blocked route indicator when geyser is erupting or at peak active pressure
+        if (g.erupting || (g.pressureActive && g.pressure > 0.78)) {
+          const plumeH = g.erupting ? 160 : 90;
+          ctx.fillStyle = "rgba(123, 227, 255, 0.16)";
+          ctx.fillRect(g.x - 24, g.y - plumeH, 48, groundY - (g.y - plumeH));
 
-        ctx.strokeStyle = "rgba(255, 159, 28, 0.75)";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(g.x - 24, g.y - plumeH, 48, groundY - (g.y - plumeH));
+          ctx.strokeStyle = "rgba(255, 159, 28, 0.75)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(g.x - 24, g.y - plumeH, 48, groundY - (g.y - plumeH));
 
-        ctx.fillStyle = "#ff9f1c";
-        ctx.font = "bold 10px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(g.erupting ? "ERUPTING" : "BLOCKED", g.x, g.y - plumeH - 6);
+          ctx.fillStyle = "#ff9f1c";
+          ctx.font = "bold 10px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(g.erupting ? "ERUPTING" : "BLOCKED", g.x, g.y - plumeH - 6);
+        }
       }
     }
 
