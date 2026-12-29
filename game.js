@@ -3,6 +3,9 @@
   const ctx = canvas.getContext("2d");
 
   const scoreEl = document.getElementById("scoreValue");
+  const levelEl = document.getElementById("levelValue");
+  const daylightEl = document.getElementById("daylightValue");
+  const collectorStatusEl = document.getElementById("collectorStatus");
   const comboEl = document.getElementById("comboValue");
   const timeEl = document.getElementById("timeValue");
   const quotaEl = document.getElementById("quotaValue");
@@ -234,8 +237,16 @@
   }
 
   function updateHud() {
+    const progress = Math.max(0, Math.min(1, 1 - state.timeLeft / ROUND_SECONDS));
+    const phase = getDaylightPhase(progress);
+    const level = 1 + Math.floor(state.eruptions / 3);
+    const litCount = state.collectors.filter((c) => c.illuminated).length;
+
+    levelEl.textContent = String(level);
+    daylightEl.textContent = `${phase.label} ${Math.round(progress * 100)}%`;
     scoreEl.textContent = String(Math.floor(state.score));
     comboEl.textContent = `x${state.combo}`;
+    collectorStatusEl.textContent = `${litCount}/${state.collectors.length} Lit`;
     timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
     const illum = Math.min(REQUIRED_ILLUMINATION_SECONDS, Math.floor(state.illuminationTime));
     quotaEl.textContent = `${illum}/${REQUIRED_ILLUMINATION_SECONDS}s`;
