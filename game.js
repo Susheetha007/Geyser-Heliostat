@@ -179,6 +179,9 @@
         y: groundY - (idx % 2 === 0 ? 12 : 34),
         radius: 26,
         heat: 0,
+        pressure: 0,
+        pressurePhase: idx * 1.4,
+        pressureSpeed: 0.7 + idx * 0.18,
         erupting: false,
         eruptTimer: 0,
         cooldown: 0,
@@ -441,6 +444,9 @@
     }
 
     for (const g of state.geysers) {
+      g.pressurePhase += g.pressureSpeed * dt;
+      g.pressure = 0.5 + 0.5 * Math.sin(g.pressurePhase);
+
       if (g.erupting) {
         g.eruptTimer -= dt;
         if (Math.random() < 0.75) {
@@ -451,7 +457,8 @@
           g.heat = 0;
         }
       } else if (g === hitGeyser) {
-        g.heat = Math.min(100, g.heat + 68 * dt);
+        const pressureBoost = 0.8 + g.pressure * 0.6;
+        g.heat = Math.min(100, g.heat + 68 * pressureBoost * dt);
         if (Math.random() < 0.35) {
           spawnSteamParticles(g.x, g.y - 12, 1, false);
         }
@@ -893,6 +900,12 @@
       ctx.fillRect(barX, barY, barW, barH);
       ctx.fillStyle = g.erupting ? "#7be3ff" : "#ff9f1c";
       ctx.fillRect(barX, barY, (barW * g.heat) / 100, barH);
+
+      // Eruption pressure cycle indicator dot
+      ctx.fillStyle = `rgba(123, 227, 255, ${0.3 + g.pressure * 0.7})`;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y - 16, 4 + g.pressure * 3, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     for (const p of state.particles) {
