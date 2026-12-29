@@ -282,8 +282,8 @@
       return;
     }
 
-    // Level 2 Win condition: complete Level 2 objectives before daylight ends
-    if (state.level === 2 && state.levelEruptions >= 5 && state.levelIllumTime >= 15) {
+    // Level 2 Win condition: activate collectors 4 times before daylight ends
+    if (state.level === 2 && state.levelCollectorCharges >= 4) {
       endGame(true);
       return;
     }
@@ -642,8 +642,8 @@
       return;
     }
 
-    // Level 2 Win condition: complete Level 2 objectives before daylight ends
-    if (state.level === 2 && state.levelEruptions >= 5 && state.levelIllumTime >= 15) {
+    // Level 2 Win condition: activate collectors 4 times before daylight ends
+    if (state.level === 2 && state.levelCollectorCharges >= 4) {
       endGame(true);
       return;
     }
@@ -1125,9 +1125,8 @@
         const c1 = Math.min(3, state.levelCollectorCharges);
         tip = `LEVEL 1 GOAL: Activate Collectors with Sunlight ${c1}/3`;
       } else {
-        const e2 = Math.min(5, state.levelEruptions);
-        const i2 = Math.min(15, Math.floor(state.levelIllumTime));
-        tip = `LEVEL 2 GOAL: Multi-Node Eruptions ${e2}/5 · Collector Illum ${i2}/15s`;
+        const c2 = Math.min(4, state.levelCollectorCharges);
+        tip = `LEVEL 2 GOAL: Activate Collectors with Sunlight ${c2}/4`;
       }
 
       ctx.fillStyle = "rgba(11, 22, 34, 0.78)";
