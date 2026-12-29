@@ -261,6 +261,12 @@
       addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
     }
 
+    // Level 2 Win condition: complete Level 2 objectives before daylight ends
+    if (state.level === 2 && state.levelEruptions >= 5 && state.levelIllumTime >= 15) {
+      endGame(true);
+      return;
+    }
+
     updateHud();
   }
 
@@ -602,6 +608,12 @@
       state.levelEruptions = 0;
       state.levelIllumTime = 0;
       addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
+    }
+
+    // Level 2 Win condition: complete Level 2 objectives before daylight ends
+    if (state.level === 2 && state.levelEruptions >= 5 && state.levelIllumTime >= 15) {
+      endGame(true);
+      return;
     }
 
     updateHud();
@@ -1092,13 +1104,18 @@
     }
   }
 
-  function endGame() {
+  function endGame(won = false) {
     state.running = false;
-    const quotaMet = state.illuminationTime >= REQUIRED_ILLUMINATION_SECONDS;
-    overlayTitle.textContent = quotaMet ? "Daylight Quota Met!" : "Quota Missed";
-    overlayDesc.textContent = quotaMet
-      ? `You kept the moving collectors illuminated for ${Math.floor(state.illuminationTime)}s!`
-      : `Collectors were illuminated for ${Math.floor(state.illuminationTime)}s of the required ${REQUIRED_ILLUMINATION_SECONDS}s.`;
+    if (won) {
+      overlayTitle.textContent = "Victory! Basin Harvested";
+      overlayDesc.textContent = `You completed Level 1 & Level 2 with ${Math.floor(state.timeLeft)}s of daylight remaining!`;
+    } else {
+      overlayTitle.textContent = "Daylight Ended";
+      overlayDesc.textContent =
+        state.level === 1
+          ? `Reached Level 1 (${state.levelEruptions}/3 eruptions, ${Math.floor(state.levelIllumTime)}/10s illum).`
+          : `Reached Level 2 (${state.levelEruptions}/5 eruptions, ${Math.floor(state.levelIllumTime)}/15s illum).`;
+    }
     finalScoreEl.textContent = String(Math.floor(state.score));
     finalEruptionsEl.textContent = String(state.eruptions);
     finalStats.classList.remove("hidden");
