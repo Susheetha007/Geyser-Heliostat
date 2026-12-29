@@ -52,6 +52,8 @@
       targetAngle: -Math.PI / 4,
     },
     geysers: [],
+    collectorTracks: [],
+    collectors: [],
     clouds: [],
     particles: [],
     floatingTexts: [],
@@ -112,6 +114,43 @@
     }
 
     layoutGeysers();
+    layoutCollectorTracks();
+  }
+
+  function layoutCollectorTracks() {
+    state.collectorTracks = [
+      {
+        x1: width * 0.14,
+        y1: height * 0.48,
+        x2: width * 0.46,
+        y2: height * 0.36,
+      },
+      {
+        x1: width * 0.54,
+        y1: height * 0.36,
+        x2: width * 0.86,
+        y2: height * 0.48,
+      },
+    ];
+
+    if (state.collectors.length === 0) {
+      state.collectors = state.collectorTracks.map((track, idx) => ({
+        trackIndex: idx,
+        t: idx === 0 ? 0.25 : 0.75,
+        dir: idx === 0 ? 1 : -1,
+        speed: 0.22 + idx * 0.04,
+        x: 0,
+        y: 0,
+        radius: 20,
+        charge: 0,
+      }));
+    }
+
+    for (const c of state.collectors) {
+      const tr = state.collectorTracks[c.trackIndex];
+      c.x = tr.x1 + (tr.x2 - tr.x1) * c.t;
+      c.y = tr.y1 + (tr.y2 - tr.y1) * c.t;
+    }
   }
 
   function layoutGeysers() {
@@ -160,6 +199,12 @@
       g.eruptTimer = 0;
       g.cooldown = 0;
     });
+    state.collectors.forEach((c, idx) => {
+      c.t = idx === 0 ? 0.25 : 0.75;
+      c.dir = idx === 0 ? 1 : -1;
+      c.charge = 0;
+    });
+    layoutCollectorTracks();
     updateHud();
   }
 
@@ -263,6 +308,20 @@
       if (cloud.x > width + 80) cloud.x = -80;
     }
 
+    for (const c of state.collectors) {
+      c.t += c.dir * c.speed * dt;
+      if (c.t >= 1) {
+        c.t = 1;
+        c.dir = -1;
+      } else if (c.t <= 0) {
+        c.t = 0;
+        c.dir = 1;
+      }
+      const tr = state.collectorTracks[c.trackIndex];
+      c.x = tr.x1 + (tr.x2 - tr.x1) * c.t;
+      c.y = tr.y1 + (tr.y2 - tr.y1) * c.t;
+    }
+
     const sun = getSunPosition();
     const hx = state.heliostat.x;
     const hy = state.heliostat.y;
@@ -291,6 +350,7 @@
     let hitGeyser = null;
     let minHitDist = BEAM_MAX_DIST;
 
+    let hitCollector = null;
     if (!cloudBlocked && dot < 0) {
       for (const g of state.geysers) {
         const t = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 8, g.radius + 8);
@@ -298,6 +358,30 @@
           minHitDist = t;
           hitGeyser = g;
         }
+      }
+      for (const c of state.collectors) {
+        const t = rayCircleIntersect(hx, hy, rx, ry, c.x, c.y, c.radius + 6);
+        if (t !== null && t < minHitDist) {
+          hitCollector = c;
+        }
+      }
+    }
+
+    for (const c of state.collectors) {
+      if (c === hitCollector) {
+        c.charge = Math.min(100, c.charge + 85 * dt);
+        if (c.charge >= 100) {
+          c.charge = 0;
+          const bonus = 150 * state.combo;
+          state.score += bonus;
+          state.combo = Math.min(8, state.combo + 1);
+          state.comboTimer = 5.5;
+          spawnSteamParticles(c.x, c.y, 16, true);
+          addFloatingText(c.x, c.y - 28, `+${bonus} COLLECTOR!`, "#7be3ff");
+          playEruptionSound(state.combo);
+        }
+      } else {
+        c.charge = Math.max(0, c.charge - 18 * dt);
       }
     }
 
@@ -466,6 +550,71 @@
     ctx.fillRect(trackRight - 2, trackY - 6, 8, 14);
   }
 
+  function drawCollectorTracksAndPods(groundY) {
+    for (const tr of state.collectorTracks) {
+      // Support pylons down to the basin floor
+      ctx.strokeStyle = "rgba(95, 118, 140, 0.45)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(tr.x1, tr.y1);
+      ctx.lineTo(tr.x1, groundY);
+      ctx.moveTo(tr.x2, tr.y2);
+      ctx.lineTo(tr.x2, groundY);
+      ctx.stroke();
+
+      // Overhead collector rail path
+      ctx.strokeStyle = "#5f768c";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(tr.x1, tr.y1);
+      ctx.lineTo(tr.x2, tr.y2);
+      ctx.stroke();
+
+      // Track end-nodes
+      ctx.fillStyle = "#ffca4b";
+      ctx.beginPath();
+      ctx.arc(tr.x1, tr.y1, 5, 0, Math.PI * 2);
+      ctx.arc(tr.x2, tr.y2, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const c of state.collectors) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+
+      // Collector pod body
+      ctx.fillStyle = "#1f3447";
+      ctx.strokeStyle = "#7be3ff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner solar core
+      ctx.fillStyle = `rgba(255, 202, 75, ${0.25 + (c.charge / 100) * 0.75})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.radius * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Charge ring
+      if (c.charge > 0) {
+        ctx.strokeStyle = "#ffca4b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(
+          0,
+          0,
+          c.radius + 5,
+          -Math.PI / 2,
+          -Math.PI / 2 + (Math.PI * 2 * c.charge) / 100
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   function draw() {
     ctx.clearRect(0, 0, width, height);
 
@@ -528,6 +677,7 @@
     }
 
     drawBasinAndTracks(groundY);
+    drawCollectorTracksAndPods(groundY);
 
     for (const g of state.geysers) {
       ctx.fillStyle = "#3b4754";
