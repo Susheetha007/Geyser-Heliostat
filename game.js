@@ -1024,18 +1024,21 @@
     }
     ctx.globalAlpha = 1;
 
-    // Guided starter hint for Level 1
+    // Guided starter tutorial for Level 1
     if (state.running && state.eruptions < 3) {
-      ctx.fillStyle = "rgba(11, 22, 34, 0.72)";
-      ctx.fillRect(width / 2 - 220, 14, 440, 26);
+      let tip = "STEP 3: Use WASD/Arrows + Shift Dash to reposition around blocked vents!";
+      if (state.illuminationTime < 2) {
+        tip = "STEP 1: Aim mirror (Mouse or Q/E) to illuminate a moving collector!";
+      } else if (state.eruptions === 0) {
+        tip = "STEP 2: Keep collectors lit for Illum. Quota & heat active geysers!";
+      }
+
+      ctx.fillStyle = "rgba(11, 22, 34, 0.78)";
+      ctx.fillRect(width / 2 - 250, 14, 500, 26);
       ctx.fillStyle = "#ffca4b";
       ctx.font = "600 12px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(
-        "LEVEL 1 STARTER: Aim mirror at active geysers & moving collectors",
-        width / 2,
-        31
-      );
+      ctx.fillText(tip, width / 2, 31);
     }
   }
 
