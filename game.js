@@ -149,6 +149,7 @@
         y: 0,
         radius: 20,
         charge: 0,
+        illuminated: false,
       }));
     }
 
@@ -390,7 +391,8 @@
     }
 
     for (const c of state.collectors) {
-      if (c === hitCollector) {
+      c.illuminated = c === hitCollector;
+      if (c.illuminated) {
         c.charge = Math.min(100, c.charge + 85 * dt);
         if (c.charge >= 100) {
           c.charge = 0;
@@ -664,13 +666,18 @@
       ctx.translate(c.x, c.y);
 
       // Collector pod body
-      ctx.fillStyle = "#1f3447";
-      ctx.strokeStyle = "#7be3ff";
-      ctx.lineWidth = 2.5;
+      ctx.fillStyle = c.illuminated ? "#2a4b66" : "#1f3447";
+      ctx.strokeStyle = c.illuminated ? "#ffca4b" : "#7be3ff";
+      ctx.lineWidth = c.illuminated ? 3.5 : 2.5;
+      if (c.illuminated) {
+        ctx.shadowColor = "#ffca4b";
+        ctx.shadowBlur = 14;
+      }
       ctx.beginPath();
       ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.shadowBlur = 0;
 
       // Inner solar core
       ctx.fillStyle = `rgba(255, 202, 75, ${0.25 + (c.charge / 100) * 0.75})`;
