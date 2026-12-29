@@ -521,6 +521,13 @@
           minHitDist = t;
           hitGeyser = g;
         }
+        // In Level 2, erupting steam plumes also block sunlight from reaching collectors
+        if (state.level >= 2 && g.erupting) {
+          const plumeT = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 34);
+          if (plumeT !== null && plumeT < minHitDist) {
+            minHitDist = plumeT;
+          }
+        }
       }
       for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
       const c = state.collectors[i];
@@ -559,15 +566,16 @@
       }
     }
 
+    const cycleScale = state.level >= 2 ? 1.45 : 1;
     for (const g of state.geysers) {
-      g.pressureStateTimer -= dt;
+      g.pressureStateTimer -= dt * cycleScale;
       if (g.pressureStateTimer <= 0) {
         g.pressureActive = !g.pressureActive;
         g.pressureStateTimer = g.pressureActive ? 6.0 : 3.5;
       }
 
       if (g.pressureActive) {
-        g.pressurePhase += g.pressureSpeed * dt;
+        g.pressurePhase += g.pressureSpeed * cycleScale * dt;
         g.pressure = 0.5 + 0.5 * Math.sin(g.pressurePhase);
       } else {
         g.pressure = Math.max(0, g.pressure - 1.5 * dt);
@@ -992,6 +1000,13 @@
         if (t !== null && t < beamDist) {
           beamDist = t;
           hitPoint = { x: hx + rx * t, y: hy + ry * t };
+        }
+        if (state.level >= 2 && g.erupting) {
+          const plumeT = rayCircleIntersect(hx, hy, rx, ry, g.x, g.y - 55, 34);
+          if (plumeT !== null && plumeT < beamDist) {
+            beamDist = plumeT;
+            hitPoint = { x: hx + rx * plumeT, y: hy + ry * plumeT };
+          }
         }
       }
       for (let i = 0; i < (state.level === 1 ? 2 : state.collectors.length); i++) {
