@@ -269,11 +269,11 @@
     });
     layoutCollectorTracks();
     // Level 1 -> Show Level 1 Completed board before starting Level 2
-    if (state.level === 1 && state.levelCollectorCharges >= 3) {
+    if (state.level === 1 && state.levelCollectorCharges >= 4) {
       state.running = false;
       overlayTitle.textContent = "Level 1 Completed!";
       overlayDesc.textContent =
-        "You activated 3 solar collectors! Ready for Level 2: Multi-Node Basin with 5 collectors?";
+        "You activated 4 solar collectors! Ready for Level 2: Multi-Node Basin with 5 collectors?";
       finalScoreEl.textContent = String(Math.floor(state.score));
       finalEruptionsEl.textContent = String(state.eruptions);
       finalStats.classList.remove("hidden");
@@ -282,8 +282,8 @@
       return;
     }
 
-    // Level 2 Win condition: activate collectors 4 times before daylight ends
-    if (state.level === 2 && state.levelCollectorCharges >= 4) {
+    // Level 2 Win condition: activate collectors 7 times before daylight ends
+    if (state.level === 2 && state.levelCollectorCharges >= 7) {
       endGame(true);
       return;
     }
@@ -629,11 +629,11 @@
     }
 
     // Level 1 -> Show Level 1 Completed board before starting Level 2
-    if (state.level === 1 && state.levelCollectorCharges >= 3) {
+    if (state.level === 1 && state.levelCollectorCharges >= 4) {
       state.running = false;
       overlayTitle.textContent = "Level 1 Completed!";
       overlayDesc.textContent =
-        "You activated 3 solar collectors! Ready for Level 2: Multi-Node Basin with 5 collectors?";
+        "You activated 4 solar collectors! Ready for Level 2: Multi-Node Basin with 5 collectors?";
       finalScoreEl.textContent = String(Math.floor(state.score));
       finalEruptionsEl.textContent = String(state.eruptions);
       finalStats.classList.remove("hidden");
@@ -642,8 +642,8 @@
       return;
     }
 
-    // Level 2 Win condition: activate collectors 4 times before daylight ends
-    if (state.level === 2 && state.levelCollectorCharges >= 4) {
+    // Level 2 Win condition: activate collectors 7 times before daylight ends
+    if (state.level === 2 && state.levelCollectorCharges >= 7) {
       endGame(true);
       return;
     }
@@ -1122,11 +1122,11 @@
     if (state.running) {
       let tip = "";
       if (state.level === 1) {
-        const c1 = Math.min(3, state.levelCollectorCharges);
-        tip = `LEVEL 1 GOAL: Activate Collectors with Sunlight ${c1}/3`;
+        const c1 = Math.min(4, state.levelCollectorCharges);
+        tip = `LEVEL 1 GOAL: Activate Collectors with Sunlight ${c1}/4`;
       } else {
-        const c2 = Math.min(4, state.levelCollectorCharges);
-        tip = `LEVEL 2 GOAL: Activate Collectors with Sunlight ${c2}/4`;
+        const c2 = Math.min(7, state.levelCollectorCharges);
+        tip = `LEVEL 2 GOAL: Activate Collectors with Sunlight ${c2}/7`;
       }
 
       ctx.fillStyle = "rgba(11, 22, 34, 0.78)";
