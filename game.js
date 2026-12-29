@@ -401,8 +401,10 @@
     while (diff < -Math.PI) diff += Math.PI * 2;
     state.heliostat.angle += diff * Math.min(1, dt * 14);
 
+    const level = 1 + Math.floor(state.eruptions / 3);
+    const cloudSpeedScale = level === 1 ? 0.5 : 1;
     for (const cloud of state.clouds) {
-      cloud.x += cloud.speed * dt;
+      cloud.x += cloud.speed * cloudSpeedScale * dt;
       if (cloud.x < -80) cloud.x = width + 80;
       if (cloud.x > width + 80) cloud.x = -80;
     }
@@ -1021,6 +1023,20 @@
       ctx.fillText(ft.text, ft.x, ft.y);
     }
     ctx.globalAlpha = 1;
+
+    // Guided starter hint for Level 1
+    if (state.running && state.eruptions < 3) {
+      ctx.fillStyle = "rgba(11, 22, 34, 0.72)";
+      ctx.fillRect(width / 2 - 220, 14, 440, 26);
+      ctx.fillStyle = "#ffca4b";
+      ctx.font = "600 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        "LEVEL 1 STARTER: Aim mirror at active geysers & moving collectors",
+        width / 2,
+        31
+      );
+    }
   }
 
   function endGame() {
