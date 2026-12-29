@@ -182,6 +182,8 @@
         pressure: 0,
         pressurePhase: idx * 1.4,
         pressureSpeed: 0.7 + idx * 0.18,
+        pressureActive: idx % 2 === 0,
+        pressureStateTimer: 4 + idx * 1.2,
         erupting: false,
         eruptTimer: 0,
         cooldown: 0,
@@ -444,8 +446,18 @@
     }
 
     for (const g of state.geysers) {
-      g.pressurePhase += g.pressureSpeed * dt;
-      g.pressure = 0.5 + 0.5 * Math.sin(g.pressurePhase);
+      g.pressureStateTimer -= dt;
+      if (g.pressureStateTimer <= 0) {
+        g.pressureActive = !g.pressureActive;
+        g.pressureStateTimer = g.pressureActive ? 6.0 : 3.5;
+      }
+
+      if (g.pressureActive) {
+        g.pressurePhase += g.pressureSpeed * dt;
+        g.pressure = 0.5 + 0.5 * Math.sin(g.pressurePhase);
+      } else {
+        g.pressure = Math.max(0, g.pressure - 1.5 * dt);
+      }
 
       if (g.erupting) {
         g.eruptTimer -= dt;
@@ -456,7 +468,7 @@
           g.erupting = false;
           g.heat = 0;
         }
-      } else if (g === hitGeyser) {
+      } else if (g === hitGeyser && g.pressureActive) {
         const pressureBoost = 0.8 + g.pressure * 0.6;
         g.heat = Math.min(100, g.heat + 68 * pressureBoost * dt);
         if (Math.random() < 0.35) {
@@ -901,10 +913,12 @@
       ctx.fillStyle = g.erupting ? "#7be3ff" : "#ff9f1c";
       ctx.fillRect(barX, barY, (barW * g.heat) / 100, barH);
 
-      // Eruption pressure cycle indicator dot
-      ctx.fillStyle = `rgba(123, 227, 255, ${0.3 + g.pressure * 0.7})`;
+      // Eruption pressure cycle indicator dot (active vs inactive)
+      ctx.fillStyle = g.pressureActive
+        ? `rgba(123, 227, 255, ${0.35 + g.pressure * 0.65})`
+        : "rgba(120, 135, 150, 0.35)";
       ctx.beginPath();
-      ctx.arc(g.x, g.y - 16, 4 + g.pressure * 3, 0, Math.PI * 2);
+      ctx.arc(g.x, g.y - 16, g.pressureActive ? 4 + g.pressure * 3 : 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
