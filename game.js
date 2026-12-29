@@ -54,11 +54,14 @@
   const state = {
     running: false,
     paused: false,
+    level: 1,
     score: 0,
     combo: 1,
     comboTimer: 0,
     timeLeft: ROUND_SECONDS,
     illuminationTime: 0,
+    levelIllumTime: 0,
+    levelEruptions: 0,
     batteryA: 50,
     batteryB: 50,
     eruptions: 0,
@@ -213,11 +216,14 @@
   function resetGame() {
     state.running = true;
     state.paused = false;
+    state.level = 1;
     state.score = 0;
     state.combo = 1;
     state.comboTimer = 0;
     state.timeLeft = ROUND_SECONDS;
     state.illuminationTime = 0;
+    state.levelIllumTime = 0;
+    state.levelEruptions = 0;
     state.batteryA = 50;
     state.batteryB = 50;
     state.eruptions = 0;
@@ -247,16 +253,23 @@
       c.charge = 0;
     });
     layoutCollectorTracks();
+    // Level 1 -> Level 2 progression when Level 1 objectives are met
+    if (state.level === 1 && state.levelEruptions >= 3 && state.levelIllumTime >= 10) {
+      state.level = 2;
+      state.levelEruptions = 0;
+      state.levelIllumTime = 0;
+      addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
+    }
+
     updateHud();
   }
 
   function updateHud() {
     const progress = Math.max(0, Math.min(1, 1 - state.timeLeft / ROUND_SECONDS));
     const phase = getDaylightPhase(progress);
-    const level = 1 + Math.floor(state.eruptions / 3);
     const litCount = state.collectors.filter((c) => c.illuminated).length;
 
-    levelEl.textContent = String(level);
+    levelEl.textContent = String(state.level);
     daylightEl.textContent = `${phase.label} ${Math.round(progress * 100)}%`;
     scoreEl.textContent = String(Math.floor(state.score));
     comboEl.textContent = `x${state.combo}`;
@@ -415,15 +428,14 @@
     while (diff < -Math.PI) diff += Math.PI * 2;
     state.heliostat.angle += diff * Math.min(1, dt * 14);
 
-    if (state.eruptions >= 3) {
+    if (state.level >= 2) {
       const targetWingX = width - state.heliostat.x;
       state.wingman.x += (targetWingX - state.wingman.x) * Math.min(1, dt * 3);
       state.wingman.y = height - 62;
       state.wingman.angle = state.heliostat.angle;
     }
 
-    const level = 1 + Math.floor(state.eruptions / 3);
-    const cloudSpeedScale = level === 1 ? 0.5 : 1;
+    const cloudSpeedScale = state.level === 1 ? 0.5 : 1;
     for (const cloud of state.clouds) {
       cloud.x += cloud.speed * cloudSpeedScale * dt;
       if (cloud.x < -80) cloud.x = width + 80;
@@ -491,6 +503,7 @@
 
     if (hitCollector) {
       state.illuminationTime += dt;
+      state.levelIllumTime += dt;
       state.batteryA = Math.min(100, state.batteryA + 22 * dt);
     }
     state.batteryB = Math.max(0, state.batteryB - 2.5 * dt);
@@ -547,9 +560,7 @@
           g.erupting = true;
           g.eruptTimer = 2.0;
           state.eruptions += 1;
-          if (state.eruptions === 3) {
-            addFloatingText(width / 2, height * 0.38, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
-          }
+          state.levelEruptions += 1;
           state.batteryB = Math.min(100, state.batteryB + 30);
           const points = 100 * state.combo;
           state.score += points;
@@ -583,6 +594,14 @@
       if (ft.life >= ft.maxLife) {
         state.floatingTexts.splice(i, 1);
       }
+    }
+
+    // Level 1 -> Level 2 progression when Level 1 objectives are met
+    if (state.level === 1 && state.levelEruptions >= 3 && state.levelIllumTime >= 10) {
+      state.level = 2;
+      state.levelEruptions = 0;
+      state.levelIllumTime = 0;
+      addFloatingText(width / 2, height * 0.36, "LEVEL 2: MULTI-NODE BASIN!", "#7be3ff");
     }
 
     updateHud();
@@ -1037,7 +1056,7 @@
     ctx.globalAlpha = 1;
 
     drawHeliostatRig(hx, hy, state.heliostat.angle);
-    if (state.eruptions >= 3) {
+    if (state.level >= 2) {
       drawHeliostatRig(state.wingman.x, state.wingman.y, state.wingman.angle);
     }
 
@@ -1051,18 +1070,22 @@
     }
     ctx.globalAlpha = 1;
 
-    // Guided starter tutorial for Level 1
-    if (state.running && state.eruptions < 3) {
-      let tip = "STEP 3: Use WASD/Arrows + Shift Dash to reposition around blocked vents!";
-      if (state.illuminationTime < 2) {
-        tip = "STEP 1: Aim mirror (Mouse or Q/E) to illuminate a moving collector!";
-      } else if (state.eruptions === 0) {
-        tip = "STEP 2: Keep collectors lit for Illum. Quota & heat active geysers!";
+    // Level objective & guided starter banner
+    if (state.running) {
+      let tip = "";
+      if (state.level === 1) {
+        const e1 = Math.min(3, state.levelEruptions);
+        const i1 = Math.min(10, Math.floor(state.levelIllumTime));
+        tip = `LEVEL 1 GOAL: Eruptions ${e1}/3 · Collector Illum ${i1}/10s`;
+      } else {
+        const e2 = Math.min(5, state.levelEruptions);
+        const i2 = Math.min(15, Math.floor(state.levelIllumTime));
+        tip = `LEVEL 2 GOAL: Multi-Node Eruptions ${e2}/5 · Collector Illum ${i2}/15s`;
       }
 
       ctx.fillStyle = "rgba(11, 22, 34, 0.78)";
       ctx.fillRect(width / 2 - 250, 14, 500, 26);
-      ctx.fillStyle = "#ffca4b";
+      ctx.fillStyle = state.level === 1 ? "#ffca4b" : "#7be3ff";
       ctx.font = "600 12px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(tip, width / 2, 31);
