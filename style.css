@@ -102,6 +102,61 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.dual-battery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.battery-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.battery-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  width: 34px;
+}
+
+.battery-bar {
+  width: 58px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.battery-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.12s linear;
+}
+
+.battery-a {
+  background: linear-gradient(90deg, #ff9f1c, #ffca4b);
+}
+
+.battery-b {
+  background: linear-gradient(90deg, #38b6ff, #7be3ff);
+}
+
+.battery-pct {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-main);
+  width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .hud-actions {
   display: flex;
   align-items: center;

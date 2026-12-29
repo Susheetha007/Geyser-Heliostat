@@ -6,6 +6,10 @@
   const comboEl = document.getElementById("comboValue");
   const timeEl = document.getElementById("timeValue");
   const quotaEl = document.getElementById("quotaValue");
+  const batteryAFill = document.getElementById("batteryAFill");
+  const batteryAVal = document.getElementById("batteryAVal");
+  const batteryBFill = document.getElementById("batteryBFill");
+  const batteryBVal = document.getElementById("batteryBVal");
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayDesc = document.getElementById("overlayDesc");
@@ -52,6 +56,8 @@
     comboTimer: 0,
     timeLeft: ROUND_SECONDS,
     illuminationTime: 0,
+    batteryA: 50,
+    batteryB: 50,
     eruptions: 0,
     sunAngle: 0,
     heliostat: {
@@ -193,6 +199,8 @@
     state.comboTimer = 0;
     state.timeLeft = ROUND_SECONDS;
     state.illuminationTime = 0;
+    state.batteryA = 50;
+    state.batteryB = 50;
     state.eruptions = 0;
     state.sunAngle = 0;
     state.heliostat.x = width * 0.5;
@@ -226,6 +234,13 @@
     timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
     const illum = Math.min(REQUIRED_ILLUMINATION_SECONDS, Math.floor(state.illuminationTime));
     quotaEl.textContent = `${illum}/${REQUIRED_ILLUMINATION_SECONDS}s`;
+
+    const batA = Math.round(state.batteryA);
+    const batB = Math.round(state.batteryB);
+    batteryAFill.style.width = `${batA}%`;
+    batteryAVal.textContent = `${batA}%`;
+    batteryBFill.style.width = `${batB}%`;
+    batteryBVal.textContent = `${batB}%`;
   }
 
   function spawnSteamParticles(x, y, count, isEruption) {
@@ -300,7 +315,11 @@
     }
 
     const baseSpeed = 340;
-    const moveSpeed = keys.dash ? baseSpeed * 2.15 : baseSpeed;
+    const isDashing = keys.dash && state.batteryA > 0;
+    const moveSpeed = isDashing ? baseSpeed * 2.15 : baseSpeed;
+    if (isDashing && (keys.left || keys.right || keys.up || keys.down)) {
+      state.batteryA = Math.max(0, state.batteryA - 18 * dt);
+    }
 
     if (keys.left) state.heliostat.x -= moveSpeed * dt;
     if (keys.right) state.heliostat.x += moveSpeed * dt;
@@ -398,7 +417,9 @@
 
     if (hitCollector) {
       state.illuminationTime += dt;
+      state.batteryA = Math.min(100, state.batteryA + 22 * dt);
     }
+    state.batteryB = Math.max(0, state.batteryB - 2.5 * dt);
 
     for (const c of state.collectors) {
       c.illuminated = c === hitCollector;
@@ -438,6 +459,7 @@
           g.erupting = true;
           g.eruptTimer = 2.0;
           state.eruptions += 1;
+          state.batteryB = Math.min(100, state.batteryB + 30);
           const points = 100 * state.combo;
           state.score += points;
           state.combo = Math.min(8, state.combo + 1);
