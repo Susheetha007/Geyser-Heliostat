@@ -463,27 +463,86 @@
     updateHud();
   }
 
+  function getDaylightPhase(progress) {
+    if (progress < 0.2) {
+      return {
+        label: "Dawn",
+        skyTop: "#131c36",
+        skyMid: "#35466e",
+        skyLow: "#8c5b6e",
+        sunCore: "#ffe0a3",
+        sunGlow: "rgba(255, 168, 92, 0.72)",
+      };
+    }
+    if (progress < 0.45) {
+      return {
+        label: "Morning",
+        skyTop: "#0b2240",
+        skyMid: "#1b4973",
+        skyLow: "#437796",
+        sunCore: "#fff5cc",
+        sunGlow: "rgba(255, 214, 102, 0.75)",
+      };
+    }
+    if (progress < 0.68) {
+      return {
+        label: "Solar Noon",
+        skyTop: "#0a2a52",
+        skyMid: "#1d5b8c",
+        skyLow: "#5392b3",
+        sunCore: "#ffffff",
+        sunGlow: "rgba(255, 232, 140, 0.85)",
+      };
+    }
+    if (progress < 0.86) {
+      return {
+        label: "Golden Hour",
+        skyTop: "#162040",
+        skyMid: "#4d3e66",
+        skyLow: "#b36752",
+        sunCore: "#ffd480",
+        sunGlow: "rgba(255, 159, 64, 0.78)",
+      };
+    }
+    return {
+      label: "Dusk",
+      skyTop: "#0d1326",
+      skyMid: "#2c2547",
+      skyLow: "#7a3b4e",
+      sunCore: "#ff9e66",
+      sunGlow: "rgba(255, 107, 74, 0.65)",
+    };
+  }
+
   function drawSkyAndSun(sun) {
+    const progress = 1 - state.timeLeft / ROUND_SECONDS;
+    const phase = getDaylightPhase(progress);
+
     const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-    skyGrad.addColorStop(0, "#091524");
-    skyGrad.addColorStop(0.55, "#15304b");
-    skyGrad.addColorStop(1, "#2c4658");
+    skyGrad.addColorStop(0, phase.skyTop);
+    skyGrad.addColorStop(0.55, phase.skyMid);
+    skyGrad.addColorStop(1, phase.skyLow);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
     const sunGlow = ctx.createRadialGradient(sun.x, sun.y, 8, sun.x, sun.y, 95);
-    sunGlow.addColorStop(0, "rgba(255, 244, 190, 1)");
-    sunGlow.addColorStop(0.32, "rgba(255, 202, 75, 0.7)");
+    sunGlow.addColorStop(0, phase.sunCore);
+    sunGlow.addColorStop(0.32, phase.sunGlow);
     sunGlow.addColorStop(1, "rgba(255, 159, 28, 0)");
     ctx.fillStyle = sunGlow;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, 95, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#fff6cc";
+    ctx.fillStyle = phase.sunCore;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, 22, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+    ctx.font = "600 12px Segoe UI, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(phase.label.toUpperCase(), width - 18, 24);
   }
 
   function drawScenery(groundY) {
