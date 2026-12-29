@@ -29,6 +29,11 @@
   const keys = {
     left: false,
     right: false,
+    up: false,
+    down: false,
+    rotLeft: false,
+    rotRight: false,
+    dash: false,
   };
 
   const pointer = {
@@ -39,6 +44,7 @@
 
   const state = {
     running: false,
+    paused: false,
     score: 0,
     combo: 1,
     comboTimer: 0,
@@ -177,6 +183,7 @@
 
   function resetGame() {
     state.running = true;
+    state.paused = false;
     state.score = 0;
     state.combo = 1;
     state.comboTimer = 0;
@@ -270,7 +277,7 @@
   }
 
   function update(dt) {
-    if (!state.running) return;
+    if (!state.running || state.paused) return;
 
     state.timeLeft = Math.max(0, state.timeLeft - dt);
     if (state.timeLeft <= 0) {
@@ -285,12 +292,27 @@
       }
     }
 
-    const moveSpeed = 340;
+    const baseSpeed = 340;
+    const moveSpeed = keys.dash ? baseSpeed * 2.15 : baseSpeed;
+
     if (keys.left) state.heliostat.x -= moveSpeed * dt;
     if (keys.right) state.heliostat.x += moveSpeed * dt;
-    state.heliostat.x = Math.max(85, Math.min(width - 85, state.heliostat.x));
+    if (keys.up) state.heliostat.y -= moveSpeed * 0.55 * dt;
+    if (keys.down) state.heliostat.y += moveSpeed * 0.55 * dt;
 
-    if (pointer.active) {
+    const minX = 85;
+    const maxX = width - 85;
+    const minY = height - 125;
+    const maxY = height - 52;
+    state.heliostat.x = Math.max(minX, Math.min(maxX, state.heliostat.x));
+    state.heliostat.y = Math.max(minY, Math.min(maxY, state.heliostat.y));
+
+    if (keys.rotLeft || keys.rotRight) {
+      pointer.active = false;
+      const rotSpeed = 2.4;
+      if (keys.rotLeft) state.heliostat.targetAngle -= rotSpeed * dt;
+      if (keys.rotRight) state.heliostat.targetAngle += rotSpeed * dt;
+    } else if (pointer.active) {
       const dx = pointer.x - state.heliostat.x;
       const dy = pointer.y - state.heliostat.y;
       const desiredNormal = Math.atan2(dy, dx);
@@ -753,16 +775,50 @@
     requestAnimationFrame(loop);
   }
 
+  function togglePause() {
+    if (!state.running) return;
+    state.paused = !state.paused;
+    if (state.paused) {
+      overlayTitle.textContent = "Paused";
+      overlayDesc.textContent = "Press P or click Resume to continue your solar harvest.";
+      finalStats.classList.add("hidden");
+      startBtn.textContent = "Resume";
+      overlay.classList.remove("hidden");
+    } else {
+      overlay.classList.add("hidden");
+    }
+  }
+
   window.addEventListener("resize", resize);
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = true;
+    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = true;
+    if (e.key === "q" || e.key === "Q") keys.rotLeft = true;
+    if (e.key === "e" || e.key === "E") keys.rotRight = true;
+    if (e.key === "Shift") keys.dash = true;
+
+    if ((e.key === "p" || e.key === "P") && !e.repeat) {
+      togglePause();
+    }
+    if ((e.key === "r" || e.key === "R") && !e.repeat) {
+      ensureAudio();
+      overlay.classList.add("hidden");
+      finalStats.classList.add("hidden");
+      resetGame();
+    }
   });
 
   window.addEventListener("keyup", (e) => {
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = false;
+    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = false;
+    if (e.key === "q" || e.key === "Q") keys.rotLeft = false;
+    if (e.key === "e" || e.key === "E") keys.rotRight = false;
+    if (e.key === "Shift") keys.dash = false;
   });
 
   canvas.addEventListener("pointermove", (e) => {
@@ -782,6 +838,10 @@
 
   startBtn.addEventListener("click", () => {
     ensureAudio();
+    if (state.paused) {
+      togglePause();
+      return;
+    }
     overlay.classList.add("hidden");
     finalStats.classList.add("hidden");
     resetGame();
